@@ -104,7 +104,11 @@ export async function handleMessage(
   message: WebSocketMessage,
   client: ClientConnection
 ): Promise<void> {
+  const logFile = 'delete_debug_log.txt';
   try {
+    if (message.type === 'task:delete') {
+      logToFile(logFile, 'Router: Received task:delete message', message);
+    }
     switch (message.type) {
       case 'task:create':
         await handleCreateTask(message as CreateTaskMessage, client);
@@ -353,12 +357,18 @@ async function handleMoveTask(message: MoveTaskMessage, client: ClientConnection
   }
 }
 
+
+import { logToFile, logError } from '../utils/logger';
+
 async function handleDeleteTask(message: DeleteTaskMessage, client: ClientConnection): Promise<void> {
+  const logFile = 'delete_debug_log.txt';
   try {
     const { id, version } = message.payload;
+    logToFile(logFile, 'Received delete request', { taskId: id, version, userId: client.userId });
 
     const currentTask = await getTaskById(id);
     if (!currentTask) {
+      logToFile(logFile, 'Task already deleted (not found in DB)', { taskId: id });
       // Task already deleted
       const ack: AckMessage = {
         type: 'ack',
@@ -371,8 +381,11 @@ async function handleDeleteTask(message: DeleteTaskMessage, client: ClientConnec
       return;
     }
 
+    logToFile(logFile, 'Found current task', { taskId: id, currentVersion: currentTask.version, requestVersion: version });
+
     // Check if another user edited before delete
     if (currentTask.version !== version) {
+      logToFile(logFile, 'Version mismatch detected', { current: currentTask.version, requested: version });
       // Task was modified - apply deterministic tie-breaker
       const localWins = deterministicTieBreaker(
         message.timestamp,
@@ -382,9 +395,11 @@ async function handleDeleteTask(message: DeleteTaskMessage, client: ClientConnec
       );
 
       if (localWins) {
+        logToFile(logFile, 'Tie-breaker: Local wins (proceeding with delete)');
         // Delete wins
         await deleteTask(id, currentTask.version, client.userId);
       } else {
+        logToFile(logFile, 'Tie-breaker: Remote wins (delete cancelled)');
         // Edit wins - don't delete, notify user
         const ack: AckMessage = {
           type: 'ack',
@@ -407,8 +422,11 @@ async function handleDeleteTask(message: DeleteTaskMessage, client: ClientConnec
         return;
       }
     } else {
+      logToFile(logFile, 'Versions match, proceeding with delete');
       await deleteTask(id, version, client.userId);
     }
+
+    logToFile(logFile, 'Delete successful, sending ack and broadcast');
 
     const ack: AckMessage = {
       type: 'ack',
@@ -421,7 +439,7 @@ async function handleDeleteTask(message: DeleteTaskMessage, client: ClientConnec
 
     broadcast(message, client.id); // Exclude sender
   } catch (error) {
-    console.error('Error deleting task:', error);
+    logError(logFile, 'Error in handleDeleteTask', error);
     sendError(client.userId, 'DELETE_FAILED', 'Failed to delete task', message.id);
   }
 }

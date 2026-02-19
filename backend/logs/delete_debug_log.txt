@@ -1,0 +1,24 @@
+[2026-02-19T15:14:11.087Z] Received delete request {
+  "taskId": "32055213-25bf-4048-a167-efe332d525c7",
+  "version": 7,
+  "userId": "b0bdff7b-d148-41d4-80d2-80e2cf9f8374"
+}
+[2026-02-19T15:14:11.937Z] Found current task {
+  "taskId": "32055213-25bf-4048-a167-efe332d525c7",
+  "currentVersion": 7,
+  "requestVersion": 7
+}
+[2026-02-19T15:14:11.938Z] Versions match, proceeding with delete 
+[2026-02-19T15:14:11.941Z] DB: Attempting to delete task {
+  "taskId": "32055213-25bf-4048-a167-efe332d525c7",
+  "expectedVersion": 7
+}
+[2026-02-19T15:14:12.170Z] DB: Found task to delete {
+  "taskId": "32055213-25bf-4048-a167-efe332d525c7",
+  "version": 7
+}
+[2026-02-19T15:14:12.173Z] DB: Deleting operations_log entries 
+[2026-02-19T15:14:12.292Z] DB: Deleting task record 
+[2026-02-19T15:14:12.405Z] DB: Inserting deletion record into operations_log 
+[2026-02-19T15:14:12.636Z] Delete successful, sending ack and broadcast 
+[2026-02-19T15:14:12.633Z] DB: Transaction committed successfully 

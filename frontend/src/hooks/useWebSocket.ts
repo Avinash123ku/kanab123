@@ -345,7 +345,9 @@ export function useWebSocket(
   }, [sendMessage, currentUserId]);
 
   const deleteTask = useCallback(async (taskId: string, version: number) => {
+    console.log('[useWebSocket] deleteTask called', { taskId, version });
     // Optimistic update
+    console.log('[useWebSocket] Triggering optimistic onTaskDelete');
     onTaskDelete(taskId);
 
     const message: DeleteTaskMessage = {
@@ -356,10 +358,13 @@ export function useWebSocket(
       payload: { id: taskId, version }
     };
 
+    console.log('[useWebSocket] Sending delete message:', message);
+
     try {
       await sendMessage(message);
+      console.log('[useWebSocket] Delete message sent');
     } catch (error) {
-      console.log('Delete task queued for replay');
+      console.log('[useWebSocket] Delete task queued for replay', error);
       // If failed, we might want to revert, but for now we assume eventual consistency or replay
     }
   }, [sendMessage, currentUserId, onTaskDelete]);

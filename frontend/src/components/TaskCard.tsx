@@ -14,17 +14,18 @@ export function TaskCard({ task, isOverlay = false }: TaskCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(task.title);
   const [editDescription, setEditDescription] = useState(task.description);
-  
-  const { users, currentUser } = useKanbanStore();
-  const { updateTask, deleteTask, setEditingTask } = useWebSocket(
-    () => {},
-    () => {},
-    () => {},
-    () => {},
-    () => {},
+
+  const { users, currentUser, deleteTask: storeDeleteTask } = useKanbanStore();
+  const { updateTask, deleteTask: wsDeleteTask, setEditingTask } = useWebSocket(
+    () => { },
+    () => { },
+    () => { },
+    () => { },
+    () => { },
+    storeDeleteTask,
     currentUser?.id || null
   );
-  
+
   const {
     attributes,
     listeners,
@@ -37,18 +38,18 @@ export function TaskCard({ task, isOverlay = false }: TaskCardProps) {
     data: { type: 'task', task },
     disabled: isEditing,
   });
-  
+
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
     zIndex: isOverlay ? 50 : 'auto',
   };
-  
+
   const editingUsers = Array.from(users.values()).filter(
     (u) => u.id !== currentUser?.id && u.editingTaskId === task.id
   );
-  
+
   const handleSave = async () => {
     if (editTitle.trim()) {
       try {
@@ -63,24 +64,29 @@ export function TaskCard({ task, isOverlay = false }: TaskCardProps) {
     setIsEditing(false);
     setEditingTask(null);
   };
-  
+
   const handleCancel = () => {
     setEditTitle(task.title);
     setEditDescription(task.description);
     setIsEditing(false);
     setEditingTask(null);
   };
-  
+
   const handleDelete = async () => {
     if (confirm('Delete this task?')) {
+      console.log('[TaskCard] Delete confirmed for task:', task.id);
       try {
-        await deleteTask(task.id, task.version);
+        console.log('[TaskCard] Calling deleteTask hook...');
+        await wsDeleteTask(task.id, task.version);
+        console.log('[TaskCard] deleteTask hook resolved');
       } catch (error) {
-        console.error('Failed to delete task:', error);
+        console.error('[TaskCard] Failed to delete task:', error);
       }
+    } else {
+      console.log('[TaskCard] Delete cancelled by user');
     }
   };
-  
+
   if (isEditing) {
     return (
       <div className="bg-white p-3 rounded-lg border-2 border-blue-400 shadow-md space-y-2">
@@ -114,7 +120,7 @@ export function TaskCard({ task, isOverlay = false }: TaskCardProps) {
       </div>
     );
   }
-  
+
   return (
     <div
       ref={setNodeRef}
@@ -145,11 +151,11 @@ export function TaskCard({ task, isOverlay = false }: TaskCardProps) {
           ×
         </button>
       </div>
-      
+
       {task.description && (
         <p className="text-xs text-gray-600 mt-1 line-clamp-2">{task.description}</p>
       )}
-      
+
       {/* Editing indicator */}
       {editingUsers.length > 0 && (
         <div className="absolute -top-2 -right-2 flex -space-x-1">
@@ -165,7 +171,7 @@ export function TaskCard({ task, isOverlay = false }: TaskCardProps) {
           ))}
         </div>
       )}
-      
+
       <div className="absolute bottom-1 right-1 text-[8px] text-gray-300">
         v{task.version}
       </div>

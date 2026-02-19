@@ -37,9 +37,12 @@ export const useKanbanStore = create<KanbanState>((set, get) => ({
     )
   })),
 
-  deleteTask: (taskId) => set((state) => ({
-    tasks: state.tasks.filter((task) => task.id !== taskId)
-  })),
+  deleteTask: (taskId) => set((state) => {
+    console.log('[KanbanStore] Deleting task:', taskId);
+    return {
+      tasks: state.tasks.filter((task) => task.id !== taskId)
+    };
+  }),
 
   moveTask: (taskId, newStatus, newOrder) => set((state) => ({
     tasks: state.tasks.map((task) =>

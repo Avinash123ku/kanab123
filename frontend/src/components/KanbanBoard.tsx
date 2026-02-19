@@ -32,43 +32,44 @@ export function KanbanBoard({ connectionStatus, pendingCount }: KanbanBoardProps
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskColumn, setNewTaskColumn] = useState<TaskStatus | null>(null);
-  
+
   const { tasks, getTasksByStatus, currentUser } = useKanbanStore();
   const { createTask, moveTask } = useWebSocket(
-    () => {},
-    () => {},
-    () => {},
-    () => {},
-    () => {},
+    () => { },
+    () => { },
+    () => { },
+    () => { },
+    () => { },
+    () => { },
     currentUser?.id || null
   );
-  
+
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 5 },
     })
   );
-  
+
   const handleDragStart = (event: any) => {
     const taskId = event.active.id as string;
     const task = tasks.find((t) => t.id === taskId);
     if (task) setActiveTask(task);
   };
-  
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     setActiveTask(null);
-    
+
     if (!over) return;
-    
+
     const activeId = active.id as string;
     const overId = over.id as string;
-    
+
     if (activeId === overId) return;
-    
+
     const activeTask = tasks.find((t) => t.id === activeId);
     if (!activeTask) return;
-    
+
     // Check if dropping on a column
     const column = COLUMNS.find((col) => col.id === overId);
     if (column) {
@@ -82,13 +83,13 @@ export function KanbanBoard({ connectionStatus, pendingCount }: KanbanBoardProps
       }
       return;
     }
-    
+
     // Dropping on a task
     const overTask = tasks.find((t) => t.id === overId);
     if (overTask && activeTask.status === overTask.status) {
       const columnTasks = getTasksByStatus(activeTask.status);
       const overIndex = columnTasks.findIndex((t) => t.id === overId);
-      
+
       let newOrder: string;
       if (overIndex === 0) {
         newOrder = generateFractionalIndex(null, columnTasks[0]?.order || null);
@@ -98,7 +99,7 @@ export function KanbanBoard({ connectionStatus, pendingCount }: KanbanBoardProps
           columnTasks[overIndex]?.order || null
         );
       }
-      
+
       moveTask(activeTask.id, activeTask.status, overTask.status, newOrder, activeTask.version);
     } else if (overTask) {
       const columnTasks = getTasksByStatus(overTask.status);
@@ -109,14 +110,14 @@ export function KanbanBoard({ connectionStatus, pendingCount }: KanbanBoardProps
       moveTask(activeTask.id, activeTask.status, overTask.status, newOrder, activeTask.version);
     }
   };
-  
+
   const handleCreateTask = async (columnId: TaskStatus) => {
     if (!newTaskTitle.trim()) return;
-    
+
     const columnTasks = getTasksByStatus(columnId);
     const lastOrder = columnTasks[columnTasks.length - 1]?.order;
     const order = generateFractionalIndex(lastOrder || null, null);
-    
+
     try {
       await createTask(newTaskTitle.trim(), '', columnId, order);
       setNewTaskTitle('');
@@ -125,7 +126,7 @@ export function KanbanBoard({ connectionStatus, pendingCount }: KanbanBoardProps
       console.error('Failed to create task:', error);
     }
   };
-  
+
   return (
     <div className="flex flex-col h-screen bg-gray-50">
       {/* Header */}
@@ -150,7 +151,7 @@ export function KanbanBoard({ connectionStatus, pendingCount }: KanbanBoardProps
           </div>
         </div>
       </header>
-      
+
       {/* Board */}
       <div className="flex-1 overflow-x-auto overflow-y-hidden p-6">
         <DndContext
@@ -175,7 +176,7 @@ export function KanbanBoard({ connectionStatus, pendingCount }: KanbanBoardProps
               />
             ))}
           </div>
-          
+
           <DragOverlay>
             {activeTask ? <TaskCard task={activeTask} isOverlay /> : null}
           </DragOverlay>

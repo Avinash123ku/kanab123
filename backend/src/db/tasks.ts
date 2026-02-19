@@ -175,32 +175,43 @@ export async function moveTask(
   }
 }
 
+
+import { logToFile, logError } from '../utils/logger';
+
 export async function deleteTask(
   id: string,
   expectedVersion: number,
   userId: string
 ): Promise<{ success: boolean; conflict: boolean }> {
   const client = await pool.connect();
+  const logFile = 'delete_debug_log.txt';
   try {
+    logToFile(logFile, 'DB: Attempting to delete task', { taskId: id, expectedVersion });
+
     await client.query('BEGIN');
 
     const currentResult = await client.query('SELECT * FROM tasks WHERE id = $1', [id]);
 
     if (currentResult.rows.length === 0) {
+      logToFile(logFile, 'DB: Task not found in tasks table');
       await client.query('ROLLBACK');
       return { success: false, conflict: false };
     }
 
     const currentTask = rowToTask(currentResult.rows[0]);
+    logToFile(logFile, 'DB: Found task to delete', { taskId: id, version: currentTask.version });
 
     // Delete related operations log first to satisfy foreign key constraints
+    logToFile(logFile, 'DB: Deleting operations_log entries');
     await client.query('DELETE FROM operations_log WHERE task_id = $1', [id]);
 
     // Delete the task
+    logToFile(logFile, 'DB: Deleting task record');
     await client.query('DELETE FROM tasks WHERE id = $1', [id]);
 
     // Log the deletion (with task_id = NULL since task is gone)
     // The payload still contains the ID for clients to know what was deleted
+    logToFile(logFile, 'DB: Inserting deletion record into operations_log');
     await client.query(
       `INSERT INTO operations_log (operation_type, task_id, user_id, payload, version, client_timestamp)
        VALUES ($1, NULL, $2, $3, $4, $5)`,
@@ -208,8 +219,10 @@ export async function deleteTask(
     );
 
     await client.query('COMMIT');
+    logToFile(logFile, 'DB: Transaction committed successfully');
     return { success: true, conflict: false };
   } catch (error) {
+    logError(logFile, 'DB: Error in deleteTask', error);
     await client.query('ROLLBACK');
     throw error;
   } finally {
