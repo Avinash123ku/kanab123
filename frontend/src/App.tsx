@@ -6,13 +6,14 @@ import { useWebSocket } from './hooks/useWebSocket';
 import { Task, User } from './types';
 
 function App() {
-  const { 
-    setTasks, 
-    addUser, 
-    removeUser, 
-    updateTask, 
+  const {
+    setTasks,
+    addTask,
+    addUser,
+    removeUser,
+    updateTask,
     deleteTask,
-    currentUser 
+    currentUser
   } = useKanbanStore();
 
   const onTasksUpdate = useCallback((tasks: Task[]) => {
@@ -27,6 +28,10 @@ function App() {
     removeUser(userId);
   }, [removeUser]);
 
+  const onTaskCreate = useCallback((task: Task) => {
+    addTask(task);
+  }, [addTask]);
+
   const onTaskUpdate = useCallback((task: Task) => {
     updateTask(task.id, task);
   }, [updateTask]);
@@ -35,15 +40,16 @@ function App() {
     deleteTask(taskId);
   }, [deleteTask]);
 
-  const { 
-    connectionStatus, 
-    pendingCount, 
-    conflicts, 
-    clearConflict 
+  const {
+    connectionStatus,
+    pendingCount,
+    conflicts,
+    clearConflict
   } = useWebSocket(
     onTasksUpdate,
     onUserJoin,
     onUserLeave,
+    onTaskCreate,
     onTaskUpdate,
     onTaskDelete,
     currentUser?.id || null
@@ -52,9 +58,9 @@ function App() {
   return (
     <div className="h-screen flex flex-col">
       <ConflictNotifications conflicts={conflicts} onClear={clearConflict} />
-      <KanbanBoard 
-        connectionStatus={connectionStatus} 
-        pendingCount={pendingCount} 
+      <KanbanBoard
+        connectionStatus={connectionStatus}
+        pendingCount={pendingCount}
       />
     </div>
   );

@@ -27,6 +27,7 @@ export function useWebSocket(
   onTasksUpdate: (tasks: Task[]) => void,
   onUserJoin: (user: User) => void,
   onUserLeave: (userId: string) => void,
+  onTaskCreate: (task: Task) => void,
   onTaskUpdate: (task: Task) => void,
   onTaskDelete: (taskId: string) => void,
   currentUserId: string | null
@@ -212,6 +213,12 @@ export function useWebSocket(
         break;
 
       case 'task:create':
+        if ('payload' in message && message.payload && 'task' in message.payload) {
+          const payload = message.payload as { task: Task };
+          onTaskCreate(payload.task);
+        }
+        break;
+
       case 'task:update':
       case 'task:move':
         if ('payload' in message && message.payload && 'task' in message.payload) {
@@ -247,7 +254,7 @@ export function useWebSocket(
         console.error('Server error:', message);
         break;
     }
-  }, [onTasksUpdate, onUserJoin, onUserLeave, onTaskUpdate, onTaskDelete]);
+  }, [onTasksUpdate, onUserJoin, onUserLeave, onTaskCreate, onTaskUpdate, onTaskDelete]);
 
   /**
    * Handle acknowledgment - includes conflict notifications
@@ -338,6 +345,9 @@ export function useWebSocket(
   }, [sendMessage, currentUserId]);
 
   const deleteTask = useCallback(async (taskId: string, version: number) => {
+    // Optimistic update
+    onTaskDelete(taskId);
+
     const message: DeleteTaskMessage = {
       type: 'task:delete',
       id: uuidv4(),
@@ -350,8 +360,9 @@ export function useWebSocket(
       await sendMessage(message);
     } catch (error) {
       console.log('Delete task queued for replay');
+      // If failed, we might want to revert, but for now we assume eventual consistency or replay
     }
-  }, [sendMessage, currentUserId]);
+  }, [sendMessage, currentUserId, onTaskDelete]);
 
   const setEditingTask = useCallback((taskId: string | null) => {
     const message = {

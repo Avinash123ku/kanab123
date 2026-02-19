@@ -50,7 +50,7 @@ export function addClient(connection: ClientConnection): void {
       timestamp: Date.now(),
       userId: connection.userId,
       payload: { user: connection.user }
-    }, connection.userId);
+    }, connection.id);
   } else {
     // If user is already online, we might want to send them the current state immediately?
     // The client will request sync anyway.
@@ -81,10 +81,10 @@ export function removeClient(connectionId: string): void {
   }
 }
 
-export function broadcast(message: WebSocketMessage, excludeUserId?: string): void {
+export function broadcast(message: WebSocketMessage, excludeConnectionId?: string): void {
   const messageStr = JSON.stringify(message);
   clients.forEach((client) => {
-    if (client.userId !== excludeUserId && client.ws.readyState === WebSocket.OPEN) {
+    if (client.id !== excludeConnectionId && client.ws.readyState === WebSocket.OPEN) {
       client.ws.send(messageStr);
     }
   });
@@ -145,11 +145,11 @@ async function handleCreateTask(message: CreateTaskMessage, client: ClientConnec
     };
     sendToUser(client.userId, ack);
 
-    // Broadcast to others
+    // Broadcast to others (excluding THIS connection, but including user's other connections)
     broadcast({
       ...message,
       payload: { ...message.payload, task }
-    }, client.userId);
+    }, client.id);
   } catch (error) {
     console.error('Error creating task:', error);
     sendError(client.userId, 'CREATE_FAILED', 'Failed to create task', message.id);
@@ -221,7 +221,7 @@ async function handleUpdateTask(message: UpdateTaskMessage, client: ClientConnec
           task: result.mergedTask,
           version: result.mergedTask.version
         }
-      });
+      }, client.id); // Exclude sender
 
       return;
     }
@@ -241,7 +241,7 @@ async function handleUpdateTask(message: UpdateTaskMessage, client: ClientConnec
     broadcast({
       ...message,
       payload: { ...message.payload, task: result.task }
-    }, client.userId);
+    }, client.id); // Exclude sender
   } catch (error) {
     console.error('Error updating task:', error);
     sendError(client.userId, 'UPDATE_FAILED', 'Failed to update task', message.id);
@@ -326,7 +326,7 @@ async function handleMoveTask(message: MoveTaskMessage, client: ClientConnection
           newOrder: result.mergedTask.order,
           version: result.mergedTask.version
         }
-      });
+      }, client.id); // Exclude sender
 
       return;
     }
@@ -346,7 +346,7 @@ async function handleMoveTask(message: MoveTaskMessage, client: ClientConnection
     broadcast({
       ...message,
       payload: { ...message.payload, task: result.task }
-    }, client.userId);
+    }, client.id); // Exclude sender
   } catch (error) {
     console.error('Error moving task:', error);
     sendError(client.userId, 'MOVE_FAILED', 'Failed to move task', message.id);
@@ -419,7 +419,7 @@ async function handleDeleteTask(message: DeleteTaskMessage, client: ClientConnec
     };
     sendToUser(client.userId, ack);
 
-    broadcast(message, client.userId);
+    broadcast(message, client.id); // Exclude sender
   } catch (error) {
     console.error('Error deleting task:', error);
     sendError(client.userId, 'DELETE_FAILED', 'Failed to delete task', message.id);

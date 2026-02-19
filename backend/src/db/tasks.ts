@@ -203,7 +203,7 @@ export async function deleteTask(
     // The payload still contains the ID for clients to know what was deleted
     await client.query(
       `INSERT INTO operations_log (operation_type, task_id, user_id, payload, version, client_timestamp)
-       VALUES ($1, NULL, $3, $4, $5, $6)`,
+       VALUES ($1, NULL, $2, $3, $4, $5)`,
       ['delete', userId, JSON.stringify({ id, version: expectedVersion }), currentTask.version, Date.now()]
     );
 
